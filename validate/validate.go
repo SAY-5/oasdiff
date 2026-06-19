@@ -39,11 +39,16 @@ func Validate(spec *openapi3.T, source string) formatters.Findings {
 	if spec == nil {
 		return nil
 	}
-	verr := spec.Validate(context.Background(), openapi3.EnableMultiError())
-	if verr == nil {
+	var findings formatters.Findings
+	if verr := spec.Validate(context.Background(), openapi3.EnableMultiError()); verr != nil {
+		findings = mapKinErrors(source, verr)
+	}
+	// oasdiff-native SHOULD-level lints that kin-openapi does not enforce.
+	findings = append(findings, lintDuplicateEnums(spec, source)...)
+	if len(findings) == 0 {
 		return nil
 	}
-	return mapKinErrors(source, verr)
+	return findings
 }
 
 // mapKinErrors flattens kin-openapi's MultiError tree into a list of
